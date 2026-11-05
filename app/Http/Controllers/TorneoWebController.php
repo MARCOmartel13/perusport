@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Torneo;
+use App\Models\Partido;
+use App\Models\Equipo;
+use App\Http\Requests\ActualizarMarcadorRequest;
+use App\Services\ServicioFixture;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class TorneoWebController extends Controller
+{
+    private function obtenerReglasDeporte(string $deporte): array
+    {
+        return match ($deporte) {
+            'tenis' => [
+                'unidad' => 'Sets',
+                'permite_empate' => false,
+                'pts_win' => 2,
+                'pts_draw' => 0,
+                'pts_loss' => 0,
+                'lbl_favor' => 'SF',
+                'lbl_contra' => 'SC',
+                'lbl_dif' => 'DS',
+            ],
+            'basquet' => [
+                'unidad' => 'Puntos',
+                'permite_empate' => false,
+                'pts_win' => 2,
+                'pts_draw' => 0,
+                'pts_loss' => 1,
+                'lbl_favor' => 'PF',
+                'lbl_contra' => 'PC',
+                'lbl_dif' => 'DP',
+            ],
+            'esports' => [
+                'unidad' => 'Mapas',
+                'permite_empate' => false,
+                'pts_win' => 3,
+                'pts_draw' => 0,
+                'pts_loss' => 0,
+                'lbl_favor' => 'MF',
+                'lbl_contra' => 'MC',
+                'lbl_dif' => 'DM',
+            ],
+            default => [ // futbol
+                'unidad' => 'Goles',
+                'permite_empate' => true,
+                'pts_win' => 3,
+                'pts_draw' => 1,
+                'pts_loss' => 0,
+                'lbl_favor' => 'GF',
+                'lbl_contra' => 'GC',
+                'lbl_dif' => 'DG',
+            ],
+        };
+    }
+
+    public function index()
+    {
+        $torneos = Torneo::with('organizador')->withCount('equipos')->get();
+        return view('torneos.index', compact('torneos'));
+    }
+
+    public function create()
+    {
+        return view('torneos.crear');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nombre' => 'required|string|max:255',
+            'deporte' => 'required|string|in:futbol,tenis,esports,basquet',
+            'formato' => 'required|string|in:todos_contra_todos,eliminacion_directa,grupos',
+            'max_equipos' => 'required|integer|min:2|max:32',
+        ]);
+
+        $torneo = Torneo::create([
+            'usuario_id' => auth()->id(),
+            'nombre' => $validated['nombre'],
+            'deporte' => $validated['deporte'],
+            'formato' => $validated['formato'],
+            'max_equipos' => $validated['max_equipos'],
+            'estado' => 'abierto',
+        ]);
+
+        return redirect()->route('web.torneos.equipos.index', $torneo)
+            ->with('exito', 'Torneo creado con éxito. Ahora puedes registrar los participantes.');
+    }
+
+    public function equiposIndex(Torneo $torneo)
+    {
+        $torneo->load('equipos');
+        return view('torneos.equipos', compact('torneo'));
+    }
+
+    public function agregarEquipo(Request $request, Torneo $torneo)
+    {
+        // Validar que solo el dueño del torneo pueda agregar equipos
+        Gate::authorize('update', $torneo);
+
+        $validated = $request->validate([
+            'nombre' => 'required|string|max:255',
+        ]);
+
+        if ($torneo->equipos()->count() >= $torneo->max_equipos) {
+            return redirect()->back()->with('error', 'El torneo alcanzó el límite máximo de participantes.');
+        }
+
+        $equipo = Equipo::create([
+            'nombre' => $validated['nombre'],
+            'capitan_id' => auth()->id(),
+        ]);
+
+        $torneo->equipos()->attach($equipo->id);
+
+        return redirect()->back()->with('exito', 'Participante registrado en el torneo.');
+    }
+
+    public function quitarEquipo(Torneo $torneo, Equipo $equipo)
+    {
+        // Validar que solo el dueño del torneo pueda quitar equipos
+        Gate::authorize('update', $torneo);
+
+        if ($torneo->partidos()->count() > 0) {
+            return redirect()->back()->with('error', 'No se pueden eliminar equipos si el fixture ya fue generado.');
+        }
+
+        $torneo->equipos()->detach($equipo->id);
+        return redirect()->back()->with('exito', 'Participante eliminado del torneo.');
+    }
+
+    public function fixture(Torneo $torneo)
+    {
+        $reglas = $this->obtenerReglasDeporte($torneo->deporte);
+
+        $partidos = $torneo->partidos()
+            ->with(['equipoLocal', 'equipoVisitante'])
+            ->orderBy('jornada')
+            ->get()
+            ->groupBy('jornada');
+
+        return view('torneos.fixture', compact('torneo', 'partidos', 'reglas'));
+    }
+
+    public function generarFixture(Torneo $torneo, ServicioFixture $servicioFixture)
+    {
+        // Validar que solo el dueño del torneo pueda generar el fixture
+        Gate::authorize('update', $torneo);
+
+        if ($torneo->partidos()->count() > 0) {
+            return redirect()->back()->with('error', 'El fixture para este torneo ya ha sido generado.');
+        }
+
+        if ($torneo->equipos()->count() < 2) {
+            return redirect()->back()->with('error', 'Se necesitan al menos 2 participantes para generar el fixture.');
+        }
+
+        $servicioFixture->generarTodosContraTodos($torneo);
+
+        return redirect()->route('web.torneos.fixture', $torneo)
+            ->with('exito', '¡Fixture generado con éxito!');
+    }
+
+    public function posiciones(Request $request, Torneo $torneo)
+    {
+        $torneo->load('equipos');
+        $equipos = $torneo->equipos;
+
+        $reglas = $this->obtenerReglasDeporte($torneo->deporte);
+        $jornadas = $torneo->partidos()->distinct()->pluck('jornada')->sort()->values();
+        $jornadaFiltro = $request->query('jornada');
+
+        $queryPartidos = $torneo->partidos()->where('estado', 'finalizado');
+
+        if ($jornadaFiltro) {
+            $queryPartidos->where('jornada', '<=', $jornadaFiltro);
+        }
+
+        $partidosFinalizados = $queryPartidos->get();
+
+        $posiciones = $equipos->map(function ($equipo) use ($partidosFinalizados, $reglas) {
+            $stats = [
+                'id' => $equipo->id,
+                'nombre' => $equipo->nombre,
+                'logo' => $equipo->logo,
+                'pj' => 0, 'pg' => 0, 'pe' => 0, 'pp' => 0,
+                'gf' => 0, 'gc' => 0, 'dg' => 0, 'puntos' => 0
+            ];
+
+            foreach ($partidosFinalizados as $partido) {
+                if ($partido->equipo_local_id == $equipo->id || $partido->equipo_visitante_id == $equipo->id) {
+                    $stats['pj']++;
+                    $esLocal = $partido->equipo_local_id == $equipo->id;
+                    $puntosPropios = $esLocal ? $partido->goles_local : $partido->goles_visitante;
+                    $puntosRival = $esLocal ? $partido->goles_visitante : $partido->goles_local;
+
+                    $stats['gf'] += $puntosPropios;
+                    $stats['gc'] += $puntosRival;
+
+                    if ($puntosPropios > $puntosRival) {
+                        $stats['pg']++;
+                        $stats['puntos'] += $reglas['pts_win'];
+                    } elseif ($puntosPropios == $puntosRival && $reglas['permite_empate']) {
+                        $stats['pe']++;
+                        $stats['puntos'] += $reglas['pts_draw'];
+                    } else {
+                        $stats['pp']++;
+                        $stats['puntos'] += $reglas['pts_loss'];
+                    }
+                }
+            }
+
+            $stats['dg'] = $stats['gf'] - $stats['gc'];
+            return $stats;
+        })->sort(function ($a, $b) {
+            if ($a['puntos'] === $b['puntos']) {
+                return $b['dg'] <=> $a['dg'];
+            }
+            return $b['puntos'] <=> $a['puntos'];
+        })->values();
+
+        return view('torneos.posiciones', compact('torneo', 'posiciones', 'jornadas', 'jornadaFiltro', 'reglas'));
+    }
+
+    public function actualizarMarcador(ActualizarMarcadorRequest $request, Partido $partido)
+    {
+        // Validar que solo el dueño del torneo al que pertenece el partido pueda modificar el marcador
+        Gate::authorize('update', $partido->torneo);
+
+        $datos = $request->validated();
+
+        $partido->update([
+            'goles_local' => $datos['goles_local'],
+            'goles_visitante' => $datos['goles_visitante'],
+            'estado' => 'finalizado',
+        ]);
+
+        $url = strtok(url()->previous(), '#');
+        return redirect()->to($url . '#partido-' . $partido->id)->with('exito', 'Marcador actualizado correctamente.');
+    }
+
+    public function finalizarTorneo(Torneo $torneo)
+    {
+        // Validar que solo el dueño del torneo pueda finalizarlo
+        Gate::authorize('update', $torneo);
+
+        if ($torneo->estado === 'finalizado') {
+            return redirect()->back()->with('error', 'El torneo ya se encuentra finalizado.');
+        }
+
+        $torneo->update([
+            'estado' => 'finalizado',
+        ]);
+
+        return redirect()->back()->with('exito', '¡El torneo ha sido finalizado oficialmente!');
+    }
+}
