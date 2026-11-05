@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TorneoApiController;
 
-// Rutas API libres para pruebas en Postman
+
 Route::get('/torneos', [TorneoApiController::class, 'index']);
 Route::post('/torneos', [TorneoApiController::class, 'store']);
 Route::post('/torneos/{torneo}/generar-fixture', [TorneoApiController::class, 'generarFixture']);
