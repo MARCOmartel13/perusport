@@ -13,16 +13,14 @@ Route::get('/dashboard', function () {
 })->middleware(['auth'])->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
-    // Creación de Torneos
+    
     Route::get('/torneos/crear', [TorneoWebController::class, 'create'])->name('web.torneos.create');
     Route::post('/torneos', [TorneoWebController::class, 'store'])->name('web.torneos.store');
 
-    // Gestión de Participantes
     Route::get('/torneos/{torneo}/equipos', [TorneoWebController::class, 'equiposIndex'])->name('web.torneos.equipos.index');
     Route::post('/torneos/{torneo}/equipos', [TorneoWebController::class, 'agregarEquipo'])->name('web.torneos.equipos.store');
     Route::delete('/torneos/{torneo}/equipos/{equipo}', [TorneoWebController::class, 'quitarEquipo'])->name('web.torneos.equipos.destroy');
 
-    // Generación de Fixture, Marcadores y Finalización
     Route::post('/torneos/{torneo}/generar-fixture', [TorneoWebController::class, 'generarFixture'])->name('web.torneos.generar-fixture');
     Route::put('/partidos/{partido}/marcador', [TorneoWebController::class, 'actualizarMarcador'])->name('web.partidos.marcador');
     Route::post('/torneos/{torneo}/finalizar', [TorneoWebController::class, 'finalizarTorneo'])->name('web.torneos.finalizar');
