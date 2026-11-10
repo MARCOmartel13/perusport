@@ -7,15 +7,17 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     public function up(): void
-    {
-        Schema::create('equipos', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('capitan_id')->constrained('users')->cascadeOnDelete();
-            $table->string('nombre')->unique();
-            $table->string('logo')->nullable();
-            $table->timestamps();
-        });
-    }
+   {
+    Schema::create('equipos', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('capitan_id')->nullable()->constrained('users')->onDelete('cascade');
+        $table->string('nombre');
+        $table->string('delegado')->nullable();
+        $table->string('contacto')->nullable();
+        $table->string('escudo')->nullable();
+        $table->timestamps();
+    });
+   }
 
     public function down(): void
     {
