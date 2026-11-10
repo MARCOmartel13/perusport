@@ -1,9 +1,6 @@
-# Bitácora de Desarrollo - Hito 1
+## Sesión Hito 2 - Módulo Cliente
 
-| Fecha | Actividad realizada | Responsable | Dificultades y solución |
-| :---: | :--- | :--- | :--- |
-| 28/10/2026 | Instalación de Laravel 11 y configuración del starter kit Laravel Breeze para la autenticación. | Equipo PeruSport | Conflicto de versión con Node.js. Se actualizó a la versión LTS. |
-| 30/10/2026 | Creación de migraciones y DatabaseSeeder con usuarios de prueba (Admin y Cliente). | Equipo PeruSport | Error de tipo de datos en la migración `torneos`. Se corrigió el campo `deporte` a ENUM. |
-| 01/11/2026 | Implementación de las vistas Blade con layout compartido en `resources/views/layouts/app.blade.php`. | Equipo PeruSport | Redundancia de código en formularios. Se extrajeron componentes reutilizables. |
-| 03/11/2026 | Configuración de la paleta de colores en Tailwind CSS y aplicación del branding. | Equipo PeruSport | Poco contraste en encabezados. Se ajustó el texto a color blanco con `font-bold`. |
-| 04/11/2026 | Implementación de `TorneoPolicy` para el control de acceso y protección de rutas. | Equipo PeruSport | Usuarios podían editar marcadores por URL. Se aplicó `Gate::authorize()` en el controlador. | 
+| Fecha | Actividad realizada | Tiempo | Dificultades y solución |
+| :---: | :--- | :---: | :--- |
+| 10/11/2026 | Definición de modelos `Torneo` y `Equipo`, migraciones con clave foránea y relaciones Eloquent N:M. | 2.5 hrs | Error de columna `capitan_id` inexistente en MySQL. Se corrigió la migración de `equipos` y se ejecutó `migrate:fresh`. |
+| 10/11/2026 | Implementación de `TorneoWebController`, vistas Blade de inscripción y contador de cupos. | 2.0 hrs | Adaptación de la relación pivote `equipo_torneo` para permitir múltiples participantes por torneo. |
