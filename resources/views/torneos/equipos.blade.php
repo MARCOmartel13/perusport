@@ -83,27 +83,3 @@
     </div>
 </div>
 @endsection
-{{-- Mensaje de Éxito --}}
-@if(session('exito'))
-    <div class="mb-4 p-4 rounded-lg bg-green-100 border border-green-400 text-green-800 font-medium">
-        {{ session('exito') }}
-    </div>
-@endif
-
-{{-- Mensaje de Error de Negocio (ej. cupo lleno o duplicado) --}}
-@if(session('error'))
-    <div class="mb-4 p-4 rounded-lg bg-red-100 border border-red-400 text-red-800 font-medium">
-        {{ session('error') }}
-    </div>
-@endif
-
-{{-- Errores de Validación de Formulario --}}
-@if($errors->any())
-    <div class="mb-4 p-4 rounded-lg bg-red-100 border border-red-400 text-red-800">
-        <ul class="list-disc list-inside text-sm font-medium">
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
