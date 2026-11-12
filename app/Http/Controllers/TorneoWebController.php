@@ -99,31 +99,51 @@ class TorneoWebController extends Controller
 
     public function agregarEquipo(Request $request, Torneo $torneo)
     {
-        // Validar que solo el dueño del torneo pueda agregar equipos
-        Gate::authorize('update', $torneo);
-
         $validated = $request->validate([
-            'nombre' => 'required|string|max:255',
+            'nombre' => 'required|string|min:3|max:80',
+        ], [
+            'nombre.required' => 'El nombre del equipo o participante es obligatorio.',
+            'nombre.min' => 'El nombre debe tener al menos 3 caracteres.',
+            'nombre.max' => 'El nombre no puede superar los 80 caracteres.',
         ]);
+
+        if ($torneo->estado !== 'abierto' || $torneo->partidos()->count() > 0) {
+            return redirect()->back()->with('error', 'Este torneo ya cerró su etapa de inscripciones.');
+        }
 
         if ($torneo->equipos()->count() >= $torneo->max_equipos) {
             return redirect()->back()->with('error', 'El torneo alcanzó el límite máximo de participantes.');
         }
 
+        $duplicado = $torneo->equipos()
+            ->whereRaw('LOWER(equipos.nombre) = ?', [mb_strtolower(trim($validated['nombre']))])
+            ->exists();
+
+        if ($duplicado) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Ya existe un participante inscrito con ese nombre en este torneo.');
+        }
+
         $equipo = Equipo::create([
-            'nombre' => $validated['nombre'],
+            'nombre' => trim($validated['nombre']),
             'capitan_id' => auth()->id(),
         ]);
 
         $torneo->equipos()->attach($equipo->id);
 
-        return redirect()->back()->with('exito', 'Participante registrado en el torneo.');
+        return redirect()->back()->with('exito', 'Participante "' . $equipo->nombre . '" registrado correctamente en el torneo.');
     }
 
     public function quitarEquipo(Torneo $torneo, Equipo $equipo)
     {
-        // Validar que solo el dueño del torneo pueda quitar equipos
-        Gate::authorize('update', $torneo);
+        // Permite retirar si es el cliente que inscribió el equipo O el organizador del torneo
+        $esCapitan = $equipo->capitan_id === auth()->id();
+        $esOrganizador = $torneo->usuario_id === auth()->id();
+
+        if (!$esCapitan && !$esOrganizador) {
+            abort(403, 'No tienes permiso para retirar este participante.');
+        }
 
         if ($torneo->partidos()->count() > 0) {
             return redirect()->back()->with('error', 'No se pueden eliminar equipos si el fixture ya fue generado.');
@@ -131,6 +151,16 @@ class TorneoWebController extends Controller
 
         $torneo->equipos()->detach($equipo->id);
         return redirect()->back()->with('exito', 'Participante eliminado del torneo.');
+    }
+
+    public function misInscripciones()
+    {
+        $equipos = Equipo::with('torneos')
+            ->where('capitan_id', auth()->id())
+            ->latest()
+            ->get();
+
+        return view('cliente.inscripciones', compact('equipos'));
     }
 
     public function fixture(Torneo $torneo)
@@ -148,7 +178,6 @@ class TorneoWebController extends Controller
 
     public function generarFixture(Torneo $torneo, ServicioFixture $servicioFixture)
     {
-        // Validar que solo el dueño del torneo pueda generar el fixture
         Gate::authorize('update', $torneo);
 
         if ($torneo->partidos()->count() > 0) {
@@ -228,7 +257,6 @@ class TorneoWebController extends Controller
 
     public function actualizarMarcador(ActualizarMarcadorRequest $request, Partido $partido)
     {
-        // Validar que solo el dueño del torneo al que pertenece el partido pueda modificar el marcador
         Gate::authorize('update', $partido->torneo);
 
         $datos = $request->validated();
@@ -245,7 +273,6 @@ class TorneoWebController extends Controller
 
     public function finalizarTorneo(Torneo $torneo)
     {
-        // Validar que solo el dueño del torneo pueda finalizarlo
         Gate::authorize('update', $torneo);
 
         if ($torneo->estado === 'finalizado') {
