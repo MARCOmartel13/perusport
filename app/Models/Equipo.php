@@ -2,19 +2,32 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Equipo extends Model
 {
-    protected $fillable = ['nombre', 'logo', 'capitan_id'];
+    use HasFactory;
 
-    public function torneos()
-    {
-        return $this->belongsToMany(Torneo::class, 'equipo_torneo')->withTimestamps();
-    }
+    protected $table = 'equipos';
 
-    public function capitan()
+    protected $fillable = [
+        'nombre',
+        'capitan_id',
+        'delegado',
+        'contacto',
+        'escudo',
+    ];
+
+    public function capitan(): BelongsTo
     {
         return $this->belongsTo(User::class, 'capitan_id');
+    }
+
+    public function torneos(): BelongsToMany
+    {
+        return $this->belongsToMany(Torneo::class, 'equipo_torneo')->withTimestamps();
     }
 }
