@@ -1,0 +1,12 @@
+# Anexo E. Bitácora de Desarrollo - PeruSport
+
+| Fecha | Actividad realizada | Tiempo | Dificultades y solución |
+| :--- | :--- | :---: | :--- |
+| 05/11/2026 | Modelado de base de datos en Laravel, migraciones de `torneos`, `equipos`, `partidos` y tabla pivote `equipo_torneo`. | 3 h | **Dificultad:** Definir la relación N:M entre equipos y torneos.<br>**Solución:** Se implementó `belongsToMany` con timestamps en los modelos `Torneo` y `Equipo`. |
+| 09/11/2026 | Implementación del módulo del cliente: catálogo de torneos, inscripción de equipos y vista "Mis Inscripciones". | 4 h | **Dificultad:** Bloqueo de permisos `Gate::authorize` al inscribir como cliente.<br>**Solución:** Se ajustó la autorización en `TorneoWebController` y se validaron cupos y duplicados. |
+| 11/11/2026 | Creación de `VerificarRolCliente`, alertas de validación en español y pruebas manuales del Hito 2. | 3 h | **Dificultad:** Error 500 por nombres de rutas sin prefijo `web.`.<br>**Solución:** Se estandarizaron los nombres de ruta en `app.blade.php` y se limpió la caché de vistas. |
+| 12/11/2026 | Consolidación de evidencias visuales, grabación de demo y entrega formal del Hito 2 en GitHub y Classroom. | 2 h | **Dificultad:** Sincronización de carpeta `docs/` entre ramas.<br>**Solución:** Se integró mediante `git merge` y Pull Request en GitHub. |
+| 14/11/2026 | Implementación de `VerificarRolOrganizador` y protección de rutas de creación, fixture y marcadores. | 3 h | **Dificultad:** Un cliente autenticado podía acceder por URL a `/torneos/crear`.<br>**Solución:** Se registró el alias `organizador` en `bootstrap/app.php` y se aplicó al grupo de rutas de gestión. |
+| 16/11/2026 | Desarrollo de filtros dinámicos por disciplina y estado en el catálogo y actualización de `DatabaseSeeder`. | 3.5 h | **Dificultad:** Mantener los parámetros seleccionados tras filtrar.<br>**Solución:** Se pasaron `$deporte` y `$estado` desde `TorneoWebController@index` hacia la vista. |
+| 18/11/2026 | Documentación PHPDoc en controladores, exportación de `database/script.sql` y redacción de anexos del Hito 3. | 3 h | **Dificultad:** Verificar ejecución limpia desde cero.<br>**Solución:** Se probó `php artisan migrate:fresh --seed` y se exportó el dump SQL actualizado. |
+| 19/11/2026 | Grabación de video de demostración (flujo cliente y organizador), generación de `informe-evidencias.pdf` y Pull Request final. | 2.5 h | **Dificultad:** Verificar acceso público al enlace del video.<br>**Solución:** Se probó en ventana de incógnito antes de adjuntar el PDF en el repositorio. |
