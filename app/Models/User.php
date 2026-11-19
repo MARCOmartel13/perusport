@@ -2,30 +2,32 @@
 
 namespace App\Models;
 
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
+    /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
     /**
-     * Los atributos que se pueden asignar de forma masiva.
+     * Atributos asignables de forma masiva.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
         'email',
         'password',
+        'rol',
     ];
 
     /**
-     * Los atributos ocultos en serialización.
+     * Atributos ocultos en la serialización.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -33,7 +35,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Casts de atributos.
+     * Conversión de tipos de atributos.
      *
      * @return array<string, string>
      */
@@ -43,21 +45,5 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
-    }
-
-    /**
-     * Relación: Torneos organizados por el usuario
-     */
-    public function torneosOrganizados(): HasMany
-    {
-        return $this->hasMany(Torneo::class, 'usuario_id');
-    }
-
-    /**
-     * Relación: Equipos donde el usuario es capitán
-     */
-    public function equiposCapitaneados(): HasMany
-    {
-        return $this->hasMany(Equipo::class, 'capitan_id');
     }
 }

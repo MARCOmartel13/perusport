@@ -83,7 +83,7 @@ CREATE TABLE `equipo_torneo` (
   KEY `equipo_torneo_equipo_id_foreign` (`equipo_id`),
   CONSTRAINT `equipo_torneo_equipo_id_foreign` FOREIGN KEY (`equipo_id`) REFERENCES `equipos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `equipo_torneo_torneo_id_foreign` FOREIGN KEY (`torneo_id`) REFERENCES `torneos` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -92,6 +92,7 @@ CREATE TABLE `equipo_torneo` (
 
 LOCK TABLES `equipo_torneo` WRITE;
 /*!40000 ALTER TABLE `equipo_torneo` DISABLE KEYS */;
+INSERT INTO `equipo_torneo` VALUES (1,1,1,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(2,1,2,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(3,1,3,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(4,4,4,'2026-11-20 02:14:04','2026-11-20 02:14:04'),(5,4,5,'2026-11-20 02:14:08','2026-11-20 02:14:08'),(6,4,6,'2026-11-20 02:14:12','2026-11-20 02:14:12'),(7,4,7,'2026-11-20 02:14:16','2026-11-20 02:14:16'),(8,4,8,'2026-11-20 02:14:20','2026-11-20 02:14:20'),(9,4,9,'2026-11-20 02:14:23','2026-11-20 02:14:23');
 /*!40000 ALTER TABLE `equipo_torneo` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -114,7 +115,7 @@ CREATE TABLE `equipos` (
   PRIMARY KEY (`id`),
   KEY `equipos_capitan_id_foreign` (`capitan_id`),
   CONSTRAINT `equipos_capitan_id_foreign` FOREIGN KEY (`capitan_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -123,6 +124,7 @@ CREATE TABLE `equipos` (
 
 LOCK TABLES `equipos` WRITE;
 /*!40000 ALTER TABLE `equipos` DISABLE KEYS */;
+INSERT INTO `equipos` VALUES (1,2,'Sistemas FC',NULL,NULL,NULL,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(2,1,'Ingeniería Civil FC',NULL,NULL,NULL,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(3,1,'Derecho United',NULL,NULL,NULL,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(4,3,'RAFA NADAL',NULL,NULL,NULL,'2026-11-20 02:14:04','2026-11-20 02:14:04'),(5,3,'OMAR',NULL,NULL,NULL,'2026-11-20 02:14:08','2026-11-20 02:14:08'),(6,3,'DIEGO',NULL,NULL,NULL,'2026-11-20 02:14:12','2026-11-20 02:14:12'),(7,3,'MARCO',NULL,NULL,NULL,'2026-11-20 02:14:16','2026-11-20 02:14:16'),(8,3,'JULIO',NULL,NULL,NULL,'2026-11-20 02:14:20','2026-11-20 02:14:20'),(9,3,'CESAR',NULL,NULL,NULL,'2026-11-20 02:14:23','2026-11-20 02:14:23');
 /*!40000 ALTER TABLE `equipos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -228,7 +230,7 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -237,7 +239,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_03_053831_create_torneos_table',1),(5,'2026_11_03_053840_create_equipos_table',1),(6,'2026_11_03_053847_create_partidos_table',1),(7,'2026_11_03_053855_create_equipo_torneo_table',1),(8,'2026_11_03_055121_create_personal_access_tokens_table',1);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_03_053831_create_torneos_table',1),(5,'2026_11_03_053840_create_equipos_table',1),(6,'2026_11_03_053847_create_partidos_table',1),(7,'2026_11_03_053855_create_equipo_torneo_table',1),(8,'2026_11_03_055121_create_personal_access_tokens_table',1),(9,'2026_11_19_210901_add_rol_to_users_table',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -267,7 +269,7 @@ CREATE TABLE `partidos` (
   CONSTRAINT `partidos_equipo_local_id_foreign` FOREIGN KEY (`equipo_local_id`) REFERENCES `equipos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `partidos_equipo_visitante_id_foreign` FOREIGN KEY (`equipo_visitante_id`) REFERENCES `equipos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `partidos_torneo_id_foreign` FOREIGN KEY (`torneo_id`) REFERENCES `torneos` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -276,6 +278,7 @@ CREATE TABLE `partidos` (
 
 LOCK TABLES `partidos` WRITE;
 /*!40000 ALTER TABLE `partidos` DISABLE KEYS */;
+INSERT INTO `partidos` VALUES (1,4,4,9,1,3,1,NULL,'finalizado','2026-11-20 02:14:25','2026-11-20 02:14:37'),(2,4,5,8,1,2,3,NULL,'finalizado','2026-11-20 02:14:25','2026-11-20 02:14:52'),(3,4,6,7,1,2,3,NULL,'finalizado','2026-11-20 02:14:25','2026-11-20 02:14:44'),(4,4,8,4,2,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(5,4,7,9,2,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(6,4,6,5,2,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(7,4,4,7,3,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(8,4,8,6,3,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(9,4,9,5,3,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(10,4,6,4,4,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(11,4,5,7,4,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(12,4,9,8,4,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(13,4,4,5,5,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(14,4,6,9,5,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25'),(15,4,7,8,5,NULL,NULL,NULL,'programado','2026-11-20 02:14:25','2026-11-20 02:14:25');
 /*!40000 ALTER TABLE `partidos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -363,6 +366,7 @@ CREATE TABLE `sessions` (
 
 LOCK TABLES `sessions` WRITE;
 /*!40000 ALTER TABLE `sessions` DISABLE KEYS */;
+INSERT INTO `sessions` VALUES ('MWp3zjzG9qsl35VcuFA2vIx98Cn6MXymltx6j7dL',4,'127.0.0.1','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0','eyJfdG9rZW4iOiJWREhKZkhpaFBha2VpYW4yS2pKZVh4Z2E3NzFJc2lFcktKUW9sTUJRIiwiX2ZsYXNoIjp7Im9sZCI6W10sIm5ldyI6W119LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvMTI3LjAuMC4xOjgwMDBcL3Rvcm5lb3NcL2NyZWFyIiwicm91dGUiOiJ3ZWIudG9ybmVvcy5jcmVhdGUifSwibG9naW5fd2ViXzU5YmEzNmFkZGMyYjJmOTQwMTU4MGYwMTRjN2Y1OGVhNGUzMDk4OWQiOjQsInBhc3N3b3JkX2hhc2hfd2ViIjoiYmFlZmVhZWQ4YjkwZjg2NTkxZjBiYTEzZWUyZDM4ZDA4ZjMwNjQxNjE0ZDJiOTc1YzU1NjM0Y2Y5MTZjYTE3NCJ9',1795122965);
 /*!40000 ALTER TABLE `sessions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -386,7 +390,7 @@ CREATE TABLE `torneos` (
   PRIMARY KEY (`id`),
   KEY `torneos_usuario_id_foreign` (`usuario_id`),
   CONSTRAINT `torneos_usuario_id_foreign` FOREIGN KEY (`usuario_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -395,6 +399,7 @@ CREATE TABLE `torneos` (
 
 LOCK TABLES `torneos` WRITE;
 /*!40000 ALTER TABLE `torneos` DISABLE KEYS */;
+INSERT INTO `torneos` VALUES (1,1,'Copa Interfacultades UDH 2026','futbol','todos_contra_todos',8,'abierto','2026-11-20 02:09:44','2026-11-20 02:09:44'),(2,1,'Torneo Relámpago Básquet Huánuco','basquet','todos_contra_todos',6,'abierto','2026-11-20 02:09:44','2026-11-20 02:09:44'),(3,1,'Open Universitario Dota 2 - PeruSport','esports','todos_contra_todos',8,'abierto','2026-11-20 02:09:44','2026-11-20 02:09:44'),(4,3,'TENIS UDH','tenis','eliminacion_directa',6,'abierto','2026-11-20 02:13:58','2026-11-20 02:13:58');
 /*!40000 ALTER TABLE `torneos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -409,6 +414,7 @@ CREATE TABLE `users` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `rol` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cliente',
   `email_verified_at` timestamp NULL DEFAULT NULL,
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -416,7 +422,7 @@ CREATE TABLE `users` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -425,7 +431,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'Organizador PeruSport','organizador@perusport.com',NULL,'$2y$12$BgSEY.7h/Iheg70MlRlfee/3ZlpTFWx9LfDo8lmXMLuonNgfaKXke',NULL,'2026-11-18 02:00:16','2026-11-18 02:00:16'),(2,'Participante Deporte','participante@perusport.com',NULL,'$2y$12$KxNkvvY7.rI/qp2.q97VZu0axGL5yMD7fCuspyDFxkkJittym4FQe',NULL,'2026-11-18 02:00:17','2026-11-18 02:00:17');
+INSERT INTO `users` VALUES (1,'Organizador UDH','organizador@perusport.pe','organizador',NULL,'$2y$12$hhG1.akCCX7AY1weDlXGZuzvhza.P2d72RvCRm5PZ6pQf.yIdrobC',NULL,'2026-11-20 02:09:43','2026-11-20 02:09:43'),(2,'Marco Martel','cliente@perusport.pe','cliente',NULL,'$2y$12$r6Mx2ArPJwonxPuGeCCo3.P/wpqM/sEg985PknzsB/M7OrhpPGfcy',NULL,'2026-11-20 02:09:44','2026-11-20 02:09:44'),(3,'organizador','organizador@udh.edu.pe','organizador',NULL,'$2y$12$1WbQok3owwtBjizQ9V9SRuQfD.H8R.ubVPOc0fguBGV5tSZis9p6e',NULL,'2026-11-20 02:13:26','2026-11-20 02:13:26'),(4,'CLIENTE','cliente@gmail.com','cliente',NULL,'$2y$12$61AOKl9tcdnHq6eRXvsv4e2HgQVQnDeZlqifKuniqeJkwtSQQZqCm',NULL,'2026-11-20 02:15:45','2026-11-20 02:15:45');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -438,4 +444,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-17 16:00:24
+-- Dump completed on 2026-11-19 16:20:53
