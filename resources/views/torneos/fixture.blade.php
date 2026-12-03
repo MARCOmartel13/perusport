@@ -1,17 +1,36 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="mb-6 flex justify-between items-center">
+<div class="mb-6 flex flex-wrap justify-between items-center gap-4">
     <div>
         <h1 class="text-3xl font-extrabold text-gray-800">{{ $torneo->nombre }}</h1>
         <p class="text-gray-500">
             Disciplina: <span class="uppercase font-bold text-red-700">{{ $torneo->deporte }}</span> | 
+            Formato: <span class="capitalize font-bold">{{ str_replace('_', ' ', $torneo->formato) }}</span> | 
             Estado: <span class="font-bold uppercase text-gray-800">{{ $torneo->estado }}</span>
         </p>
     </div>
-    <a href="{{ route('web.torneos.posiciones', $torneo) }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition">
-        Ver Tabla de Posiciones
-    </a>
+
+    <div class="flex flex-wrap gap-2">
+        @can('update', $torneo)
+            @if($torneo->formato === 'eliminacion_directa' && $partidos->isNotEmpty() && $torneo->estado !== 'finalizado')
+                <form action="{{ route('web.torneos.avanzar-ronda', $torneo) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded shadow transition">
+                        Avanzar Siguiente Ronda
+                    </button>
+                </form>
+            @endif
+        @endcan
+
+        <a href="{{ route('web.torneos.reporte-pdf', $torneo) }}" target="_blank" class="bg-red-700 hover:bg-red-800 text-white font-bold py-2 px-4 rounded shadow transition">
+            Exportar PDF
+        </a>
+
+        <a href="{{ route('web.torneos.posiciones', $torneo) }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded shadow transition">
+            Ver Tabla de Posiciones
+        </a>
+    </div>
 </div>
 
 @if(session('exito'))
@@ -28,7 +47,9 @@
 
 @forelse($partidos as $jornada => $encuentros)
     <div class="mb-8">
-        <h2 class="text-xl font-bold text-red-700 border-b-2 border-red-700 pb-1 mb-4">Jornada {{ $jornada }}</h2>
+        <h2 class="text-xl font-bold text-red-700 border-b-2 border-red-700 pb-1 mb-4">
+            {{ $torneo->formato === 'eliminacion_directa' ? 'Ronda ' . $jornada : 'Jornada ' . $jornada }}
+        </h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($encuentros as $partido)
                 <div id="partido-{{ $partido->id }}" class="bg-white p-4 rounded-lg shadow border border-gray-200 transition duration-300">
@@ -37,7 +58,9 @@
                         @method('PUT')
 
                         <div class="flex-1 text-right">
-                            <span class="font-bold text-gray-800 text-sm md:text-base">{{ $partido->equipoLocal->nombre }}</span>
+                            <a href="{{ route('web.torneos.equipos.show', [$torneo, $partido->equipoLocal]) }}" class="font-bold text-gray-800 hover:text-red-700 text-sm md:text-base">
+                                {{ $partido->equipoLocal->nombre }}
+                            </a>
                         </div>
 
                         <div class="flex items-center gap-1 bg-gray-50 p-2 rounded border border-gray-200">
@@ -61,7 +84,9 @@
                         </div>
 
                         <div class="flex-1 text-left">
-                            <span class="font-bold text-gray-800 text-sm md:text-base">{{ $partido->equipoVisitante->nombre }}</span>
+                            <a href="{{ route('web.torneos.equipos.show', [$torneo, $partido->equipoVisitante]) }}" class="font-bold text-gray-800 hover:text-red-700 text-sm md:text-base">
+                                {{ $partido->equipoVisitante->nombre }}
+                            </a>
                         </div>
                     </form>
                     

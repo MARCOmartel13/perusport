@@ -13,14 +13,17 @@ Route::middleware(['auth', 'organizador'])->group(function () {
     Route::get('/torneos/crear', [TorneoWebController::class, 'create'])->name('web.torneos.create');
     Route::post('/torneos', [TorneoWebController::class, 'store'])->name('web.torneos.store');
     Route::post('/torneos/{torneo}/generar-fixture', [TorneoWebController::class, 'generarFixture'])->name('web.torneos.generar-fixture');
+    Route::post('/torneos/{torneo}/avanzar-ronda', [TorneoWebController::class, 'avanzarRonda'])->name('web.torneos.avanzar-ronda');
     Route::put('/partidos/{partido}/marcador', [TorneoWebController::class, 'actualizarMarcador'])->name('web.partidos.marcador');
     Route::post('/torneos/{torneo}/finalizar', [TorneoWebController::class, 'finalizarTorneo'])->name('web.torneos.finalizar');
 });
 
-// Vistas públicas de detalle de torneo
+// Vistas públicas de detalle de torneo, perfil de equipo y reporte PDF
 Route::get('/torneos/{torneo}/equipos', [TorneoWebController::class, 'equiposIndex'])->name('web.torneos.equipos.index');
+Route::get('/torneos/{torneo}/equipos/{equipo}', [TorneoWebController::class, 'equipoShow'])->name('web.torneos.equipos.show');
 Route::get('/torneos/{torneo}/fixture', [TorneoWebController::class, 'fixture'])->name('web.torneos.fixture');
 Route::get('/torneos/{torneo}/posiciones', [TorneoWebController::class, 'posiciones'])->name('web.torneos.posiciones');
+Route::get('/torneos/{torneo}/reporte-pdf', [TorneoWebController::class, 'reportePdf'])->name('web.torneos.reporte-pdf');
 
 // Acciones de inscripción y retiro de equipos (usuarios autenticados)
 Route::middleware(['auth'])->group(function () {

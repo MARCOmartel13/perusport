@@ -14,9 +14,6 @@ class TorneoWebController extends Controller
 {
     /**
      * Obtiene las reglas de puntuación y etiquetas según la disciplina deportiva.
-     *
-     * @param  string  $deporte
-     * @return array<string, mixed>
      */
     private function obtenerReglasDeporte(string $deporte): array
     {
@@ -51,7 +48,7 @@ class TorneoWebController extends Controller
                 'lbl_contra' => 'MC',
                 'lbl_dif' => 'DM',
             ],
-            default => [ // futbol
+            default => [
                 'unidad' => 'Goles',
                 'permite_empate' => true,
                 'pts_win' => 3,
@@ -66,9 +63,6 @@ class TorneoWebController extends Controller
 
     /**
      * Lista el catálogo de torneos aplicando filtros opcionales por deporte y estado.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\View\View
      */
     public function index(Request $request)
     {
@@ -87,8 +81,6 @@ class TorneoWebController extends Controller
 
     /**
      * Muestra el formulario de creación de un nuevo torneo (solo organizadores).
-     *
-     * @return \Illuminate\View\View
      */
     public function create()
     {
@@ -97,9 +89,6 @@ class TorneoWebController extends Controller
 
     /**
      * Valida y almacena un nuevo torneo en la base de datos.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -128,9 +117,6 @@ class TorneoWebController extends Controller
 
     /**
      * Muestra los participantes inscritos y el formulario de inscripción de un torneo.
-     *
-     * @param  \App\Models\Torneo  $torneo
-     * @return \Illuminate\View\View
      */
     public function equiposIndex(Torneo $torneo)
     {
@@ -139,24 +125,29 @@ class TorneoWebController extends Controller
     }
 
     /**
-     * Registra un equipo o participante en un torneo abierto validando cupos y duplicados.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Torneo  $torneo
-     * @return \Illuminate\Http\RedirectResponse
+     * Registra un equipo o participante con delegado, contacto y escudo opcional.
      */
     public function agregarEquipo(Request $request, Torneo $torneo)
     {
         $validated = $request->validate([
-            'nombre' => 'required|string|min:3|max:80',
+            'nombre'   => 'required|string|min:3|max:80',
+            'delegado' => 'nullable|string|max:100',
+            'contacto' => 'nullable|string|max:50',
+            'escudo'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'nombre.required' => 'El nombre del equipo o participante es obligatorio.',
             'nombre.min'      => 'El nombre debe tener al menos 3 caracteres.',
             'nombre.max'      => 'El nombre no puede superar los 80 caracteres.',
+            'escudo.image'    => 'El archivo del escudo debe ser una imagen válida.',
+            'escudo.max'      => 'El escudo no debe pesar más de 2 MB.',
         ]);
 
-        if ($torneo->estado !== 'abierto' || $torneo->partidos()->count() > 0) {
+        if ($torneo->estado !== 'abierto') {
             return redirect()->back()->with('error', 'Este torneo ya cerró su etapa de inscripciones.');
+        }
+
+        if ($torneo->partidos()->count() > 0) {
+            return redirect()->back()->with('error', 'No se pueden inscribir equipos cuando el fixture ya fue generado.');
         }
 
         if ($torneo->equipos()->count() >= $torneo->max_equipos) {
@@ -173,8 +164,16 @@ class TorneoWebController extends Controller
                 ->with('error', 'Ya existe un participante inscrito con ese nombre en este torneo.');
         }
 
+        $rutaEscudo = null;
+        if ($request->hasFile('escudo')) {
+            $rutaEscudo = $request->file('escudo')->store('escudos', 'public');
+        }
+
         $equipo = Equipo::create([
             'nombre'     => trim($validated['nombre']),
+            'delegado'   => $validated['delegado'] ?? null,
+            'contacto'   => $validated['contacto'] ?? null,
+            'escudo'     => $rutaEscudo,
             'capitan_id' => auth()->id(),
         ]);
 
@@ -185,11 +184,24 @@ class TorneoWebController extends Controller
     }
 
     /**
+     * Muestra el perfil detallado de un equipo participante dentro del torneo.
+     */
+    public function equipoShow(Torneo $torneo, Equipo $equipo)
+    {
+        $partidos = $torneo->partidos()
+            ->with(['equipoLocal', 'equipoVisitante'])
+            ->where(function ($q) use ($equipo) {
+                $q->where('equipo_local_id', $equipo->id)
+                  ->orWhere('equipo_visitante_id', $equipo->id);
+            })
+            ->orderBy('jornada')
+            ->get();
+
+        return view('torneos.equipo-perfil', compact('torneo', 'equipo', 'partidos'));
+    }
+
+    /**
      * Retira un equipo del torneo si aún no se ha generado el fixture.
-     *
-     * @param  \App\Models\Torneo  $torneo
-     * @param  \App\Models\Equipo  $equipo
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function quitarEquipo(Torneo $torneo, Equipo $equipo)
     {
@@ -211,8 +223,6 @@ class TorneoWebController extends Controller
 
     /**
      * Lista los equipos inscritos por el usuario cliente autenticado.
-     *
-     * @return \Illuminate\View\View
      */
     public function misInscripciones()
     {
@@ -226,9 +236,6 @@ class TorneoWebController extends Controller
 
     /**
      * Muestra el calendario de partidos agrupado por jornada.
-     *
-     * @param  \App\Models\Torneo  $torneo
-     * @return \Illuminate\View\View
      */
     public function fixture(Torneo $torneo)
     {
@@ -244,11 +251,7 @@ class TorneoWebController extends Controller
     }
 
     /**
-     * Genera automáticamente los cruces todos contra todos del torneo.
-     *
-     * @param  \App\Models\Torneo  $torneo
-     * @param  \App\Services\ServicioFixture  $servicioFixture
-     * @return \Illuminate\Http\RedirectResponse
+     * Genera automáticamente los cruces del torneo según su formato de competencia.
      */
     public function generarFixture(Torneo $torneo, ServicioFixture $servicioFixture)
     {
@@ -262,18 +265,33 @@ class TorneoWebController extends Controller
             return redirect()->back()->with('error', 'Se necesitan al menos 2 participantes para generar el fixture.');
         }
 
-        $servicioFixture->generarTodosContraTodos($torneo);
+        $servicioFixture->generar($torneo);
 
         return redirect()->route('web.torneos.fixture', $torneo)
-            ->with('exito', '¡Fixture generado con éxito!');
+            ->with('exito', '¡Fixture (' . str_replace('_', ' ', $torneo->formato) . ') generado con éxito!');
+    }
+
+    /**
+     * Genera la siguiente ronda en torneos con formato de eliminación directa.
+     */
+    public function avanzarRonda(Torneo $torneo, ServicioFixture $servicioFixture)
+    {
+        Gate::authorize('update', $torneo);
+
+        if ($torneo->formato !== 'eliminacion_directa') {
+            return redirect()->back()->with('error', 'Esta acción solo aplica a torneos de eliminación directa.');
+        }
+
+        if (!$servicioFixture->avanzarRondaEliminacion($torneo)) {
+            return redirect()->back()->with('error', 'Completa todos los partidos de la ronda actual sin empates para avanzar.');
+        }
+
+        return redirect()->route('web.torneos.fixture', $torneo)
+            ->with('exito', '¡Siguiente ronda de eliminación directa generada!');
     }
 
     /**
      * Calcula y ordena la tabla de posiciones según las reglas de la disciplina.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Torneo  $torneo
-     * @return \Illuminate\View\View
      */
     public function posiciones(Request $request, Torneo $torneo)
     {
@@ -296,7 +314,7 @@ class TorneoWebController extends Controller
             $stats = [
                 'id'     => $equipo->id,
                 'nombre' => $equipo->nombre,
-                'logo'   => $equipo->logo,
+                'logo'   => $equipo->escudo,
                 'pj' => 0, 'pg' => 0, 'pe' => 0, 'pp' => 0,
                 'gf' => 0, 'gc' => 0, 'dg' => 0, 'puntos' => 0,
             ];
@@ -337,11 +355,59 @@ class TorneoWebController extends Controller
     }
 
     /**
+     * Genera la vista oficial de reporte imprimible/PDF con fixture y tabla de posiciones.
+     */
+    public function reportePdf(Torneo $torneo)
+    {
+        $torneo->load(['equipos', 'organizador']);
+        $reglas = $this->obtenerReglasDeporte($torneo->deporte);
+
+        $partidos = $torneo->partidos()
+            ->with(['equipoLocal', 'equipoVisitante'])
+            ->orderBy('jornada')
+            ->get()
+            ->groupBy('jornada');
+
+        $partidosFinalizados = $torneo->partidos()->where('estado', 'finalizado')->get();
+
+        $posiciones = $torneo->equipos->map(function ($equipo) use ($partidosFinalizados, $reglas) {
+            $stats = [
+                'nombre' => $equipo->nombre,
+                'pj' => 0, 'pg' => 0, 'pe' => 0, 'pp' => 0,
+                'gf' => 0, 'gc' => 0, 'dg' => 0, 'puntos' => 0,
+            ];
+
+            foreach ($partidosFinalizados as $partido) {
+                if ($partido->equipo_local_id == $equipo->id || $partido->equipo_visitante_id == $equipo->id) {
+                    $stats['pj']++;
+                    $esLocal = $partido->equipo_local_id == $equipo->id;
+                    $propios = $esLocal ? $partido->goles_local : $partido->goles_visitante;
+                    $rival   = $esLocal ? $partido->goles_visitante : $partido->goles_local;
+
+                    $stats['gf'] += $propios;
+                    $stats['gc'] += $rival;
+
+                    if ($propios > $rival) {
+                        $stats['pg']++;
+                        $stats['puntos'] += $reglas['pts_win'];
+                    } elseif ($propios == $rival && $reglas['permite_empate']) {
+                        $stats['pe']++;
+                        $stats['puntos'] += $reglas['pts_draw'];
+                    } else {
+                        $stats['pp']++;
+                        $stats['puntos'] += $reglas['pts_loss'];
+                    }
+                }
+            }
+            $stats['dg'] = $stats['gf'] - $stats['gc'];
+            return $stats;
+        })->sort(fn($a, $b) => $a['puntos'] === $b['puntos'] ? $b['dg'] <=> $a['dg'] : $b['puntos'] <=> $a['puntos'])->values();
+
+        return view('torneos.reporte-pdf', compact('torneo', 'partidos', 'posiciones', 'reglas'));
+    }
+
+    /**
      * Registra el marcador final de un partido y lo marca como finalizado.
-     *
-     * @param  \App\Http\Requests\ActualizarMarcadorRequest  $request
-     * @param  \App\Models\Partido  $partido
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function actualizarMarcador(ActualizarMarcadorRequest $request, Partido $partido)
     {
@@ -363,9 +429,6 @@ class TorneoWebController extends Controller
 
     /**
      * Cambia el estado oficial del torneo a finalizado.
-     *
-     * @param  \App\Models\Torneo  $torneo
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function finalizarTorneo(Torneo $torneo)
     {
